@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Adopcion de Mascotas</title>
+</head>
+<body>
+    <h1>Sistema de Adopcion de Mascotas</h1>
+    
+    <div>
+        <button onclick="showAddModal()">Agregar Mascota</button>
+        <button onclick="loadMascotas()">Actualizar</button>
+        <input type="text" id="searchInput" placeholder="Buscar..." onkeyup="handleSearch()">
+        <select id="filterSelect" onchange="handleFilter()">
+            <option value="all">Todas</option>
+            <option value="available">Disponibles</option>
+            <option value="adopted">Adoptadas</option>
+        </select>
+    </div>
+    
+    <div id="alertContainer"></div>
+    <div id="mascotasContainer">Cargando...</div>
+
+    <!-- Modal para agregar/editar mascota -->
+    <div id="mascotaModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+        <div style="background:white; margin:50px auto; padding:20px; width:400px;">
+            <h2 id="modalTitle">Agregar Mascota</h2>
+            <form id="mascotaForm">
+                <div>
+                    <label>Nombre:</label><br>
+                    <input type="text" id="nombre" name="nombre" required>
+                </div>
+                <div>
+                    <label>Especie:</label><br>
+                    <input type="text" id="especie" name="especie" required>
+                </div>
+                <div>
+                    <label>Raza:</label><br>
+                    <input type="text" id="raza" name="raza" required>
+                </div>
+                <div>
+                    <label>Tamaño:</label><br>
+                    <select id="tamano" name="tamano" required>
+                        <option value="">Seleccionar...</option>
+                        <option value="Pequeño">Pequeño</option>
+                        <option value="Mediano">Mediano</option>
+                        <option value="Grande">Grande</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Color:</label><br>
+                    <input type="text" id="color" name="color" required>
+                </div>
+                <div>
+                    <label>Edad:</label><br>
+                    <input type="number" id="edad" name="edad" min="0" required>
+                </div>
+                <div>
+                    <input type="checkbox" id="vacunas" name="vacunas">
+                    <label for="vacunas">Tiene vacunas</label>
+                </div>
+                <div>
+                    <label>Descripcion:</label><br>
+                    <textarea id="descripcion" name="descripcion" rows="3"></textarea>
+                </div>
+                <div>
+                    <button type="button" onclick="closeModal()">Cancelar</button>
+                    <button type="submit">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentMascotaId = null;
+        let allMascotas = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMascotas();
+        });
+
+        function showAddModal() {
+            currentMascotaId = null;
+            document.getElementById('modalTitle').textContent = 'Agregar Mascota';
+            document.getElementById('mascotaForm').reset();
+            document.getElementById('mascotaModal').style.display = 'block';
+        }
+
+        function showEditModal(mascota) {
+            currentMascotaId = mascota.id;
+            document.getElementById('modalTitle').textContent = 'Editar Mascota';
+            document.getElementById('nombre').value = mascota.nombre;
+            document.getElementById('especie').value = mascota.especie;
+            document.getElementById('raza').value = mascota.raza;
+            document.getElementById('tamano').value = mascota.tamaño;
+            document.getElementById('color').value = mascota.color;
+            document.getElementById('edad').value = mascota.edad;
+            document.getElementById('vacunas').checked = mascota.vacunas;
+            document.getElementById('descripcion').value = mascota.descripcion || '';
+            document.getElementById('mascotaModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('mascotaModal').style.display = 'none';
+        }
+
+        async function loadMascotas() {
+            try {
+                document.getElementById('mascotasContainer').innerHTML = 'Cargando...';
+                const response = await fetch('/api/mascotas');
+                allMascotas = await response.json();
+                displayMascotas(allMascotas);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function handleSearch() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filteredMascotas = allMascotas.filter(mascota => 
+                mascota.nombre.toLowerCase().includes(searchTerm) ||
+                mascota.raza.toLowerCase().includes(searchTerm) ||
+                mascota.especie.toLowerCase().includes(searchTerm)
+            );
+            displayMascotas(filteredMascotas);
+        }
+
+        function handleFilter() {
+            const filter = document.getElementById('filterSelect').value;
+            let filteredMascotas = allMascotas;
+
+            if (filter === 'available') {
+                filteredMascotas = allMascotas.filter(m => m.disponible);
+            } else if (filter === 'adopted') {
+                filteredMascotas = allMascotas.filter(m => !m.disponible);
+            }
+
+            displayMascotas(filteredMascotas);
+        }
+
+        function displayMascotas(mascotas) {
+            const container = document.getElementById('mascotasContainer');
+            
+            if (mascotas.length === 0) {
+                container.innerHTML = 'No hay mascotas';
+                return;
+            }
+
+            let html = '<table border="1"><tr><th>ID</th><th>Nombre</th><th>Especie</th><th>Raza</th><th>Tamaño</th><th>Color</th><th>Edad</th><th>Vacunas</th><th>Estado</th><th>Acciones</th></tr>';
+            
+            mascotas.forEach(mascota => {
+                html += '<tr>';
+                html += '<td>' + mascota.id + '</td>';
+                html += '<td>' + mascota.nombre + '</td>';
+                html += '<td>' + mascota.especie + '</td>';
+                html += '<td>' + mascota.raza + '</td>';
+                html += '<td>' + mascota.tamaño + '</td>';
+                html += '<td>' + mascota.color + '</td>';
+                html += '<td>' + mascota.edad + '</td>';
+                html += '<td>' + (mascota.vacunas ? 'Si' : 'No') + '</td>';
+                html += '<td>' + (mascota.disponible ? 'Disponible' : 'Adoptada') + '</td>';
+                html += '<td>';
+                html += '<button onclick="showEditModal(' + JSON.stringify(mascota).replace(/"/g, '&quot;') + ')">Editar</button> ';
+                html += '<button onclick="deleteMascota(' + mascota.id + ', \'' + mascota.nombre + '\')">Eliminar</button>';
+                html += '</td>';
+                html += '</tr>';
+            });
+            
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        async function deleteMascota(id, nombre) {
+            if (confirm('Eliminar ' + nombre + '?')) {
+                try {
+                    const response = await fetch('/api/mascotas/' + id, { method: 'DELETE' });
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        alert('Eliminado');
+                        loadMascotas();
+                    } else {
+                        alert('Error');
+                    }
+                } catch (error) {
+                    alert('Error: ' + error.message);
+                }
+            }
+        }
+
+        document.getElementById('mascotaForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const mascota = {
+                nombre: formData.get('nombre'),
+                especie: formData.get('especie'),
+                raza: formData.get('raza'),
+                tamaño: formData.get('tamano'),
+                color: formData.get('color'),
+                edad: parseInt(formData.get('edad')),
+                vacunas: formData.get('vacunas') === 'on',
+                descripcion: formData.get('descripcion') || null
+            };
+
+            try {
+                const url = currentMascotaId ? '/api/mascotas/' + currentMascotaId : '/api/mascotas';
+                const method = currentMascotaId ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(mascota)
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    alert('Guardado');
+                    closeModal();
+                    loadMascotas();
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
